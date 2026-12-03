@@ -206,6 +206,11 @@ node --version  # v26.x.x
   someone installs with a different one.
 - No `scripts` yet: MST-001 and MST-002 add them as the apps appear.
 
+**Do not run `npm install` in this ticket.** `apps/` is still empty, so there is nothing
+to install. The first install happens in MST-001, Step 2, once the API exists. If you run
+it before this file exists, npm fails with `ENOENT ... package.json` and may leave an
+empty `package-lock.json` behind: delete it.
+
 ---
 
 ## Step 7 · The root `README.md`
@@ -233,37 +238,67 @@ Each ticket adds its commands here.
 
 ---
 
-## Step 8 · Commit, push, and open the pull request
+## Step 8 · Commit, push, merge, clean up
+
+This step has three parts, **in this order**. Do not start part C until GitHub shows the
+pull request as **Merged**.
+
+### A · Commit and push the branch
+
+Save every file first (Ctrl+S, or turn on File → Auto Save in VS Code). Git commits
+what is on disk, not what is in the editor.
 
 ```bash
 git add .gitignore .nvmrc package.json README.md
 git status
+git diff --cached --stat
 git commit -m "chore: set up repository and npm workspaces"
 git push -u origin chore/MST-000-repository
 ```
 
 **Line by line**
 
-- `git status` before committing: always look at what you are about to commit. You
-  should see exactly the four files. No `node_modules`, no `.env`.
-- `git push -u origin chore/MST-000-repository`: uploads the branch, not `main`.
+- `git status`: always look at what you are about to commit. You should see exactly the
+  four files. No `node_modules`, no `.env`.
+- `git diff --cached --stat`: how many lines each staged file adds. A file with `0`
+  lines (for example `README.md | 0`) was not saved.
+- `git push -u origin chore/MST-000-repository`: uploads the **branch**, not `main`.
+  `main` on GitHub does not change yet.
 
-Then open the pull request: GitHub shows a **Compare & pull request** button on the
-repository page. Title: `chore: set up repository and npm workspaces`. In the
-description, list what you did. If the repository is private, add that `main`
-protection is kept by discipline.
+### B · Open the pull request and merge it, on GitHub
 
-**Merge it** with **Squash and merge**: GitHub turns all the branch's commits into one
-commit on `main`, with the pull request's title. `main` ends up with one clean commit per
-ticket.
+1. On the repository page, GitHub shows a **Compare & pull request** button (or use the
+   link that `git push` printed).
+2. Title: `chore: set up repository and npm workspaces`. In the description, list what
+   you did. If the repository is private, add that `main` protection is kept by
+   discipline.
+3. Click **Create pull request**. Read the **Files changed** tab as a reviewer would.
+4. Click **Squash and merge**, then **Confirm squash and merge**. GitHub turns all the
+   branch's commits into **one new commit** on `main`, with the pull request's title.
+5. Click **Delete branch**: the branch on GitHub is no longer needed.
+
+Only now does `main` on GitHub have your files.
+
+### C · Bring the merge home and delete the local branch
 
 ```bash
 git switch main
-git pull
-git branch -d chore/MST-000-repository
+git pull --prune
+git branch -D chore/MST-000-repository
 ```
 
-**Why:** your local `main` now has the merged work, and the finished branch is deleted.
+**Line by line**
+
+- `git switch main` + `git pull`: your local `main` downloads the merge commit. Your
+  four files appear in `main`.
+- `--prune`: also forgets the GitHub branch you deleted in part B, so
+  `git branch -a` stays clean.
+- `git branch -D <name>`: deletes the **local** branch. A branch is only a label that
+  points to commits, so deleting it deletes no work: that work is in `main` now.
+- Why `-D` and not `-d`: `-d` only deletes a branch whose commits are inside `main`.
+  Squash and merge created a **new** commit with a different identity, so Git cannot
+  see that your branch's commits were merged, and `-d` refuses. `-D` deletes anyway.
+  Use it only **after** the pull request is merged.
 
 ---
 
