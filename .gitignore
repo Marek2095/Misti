@@ -10,3 +10,5 @@ coverage/
 .DS_Store
 .idea/
 *.log
+.atl/
+next-env.d.ts
